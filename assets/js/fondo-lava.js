@@ -6,7 +6,11 @@
    4. Al derretirse, el logo no se separa en tres manchas: se vuelve una sola masa y los colores se funden
       en espiral (MEZCLA). Al caer, la cera se reparte otra vez en las gotas de la lámpara.
    5. Cuando aparece el contenido, la cera se aclara detrás de los textos (VELO) para que se lean bien.
-   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta), MEZCLA, VELO y GOTAS (posición, tamaño y ritmo). */
+   6. El fondo va en todas las páginas; la entrada del logo, solo en el inicio. Entre una página y otra la lámpara
+      sigue donde iba y recuerda si la persona la pausó.
+   7. Se dibuja en cada cuadro de la pantalla. Antes de empezar se mide el equipo y se elige la resolución interna
+      para que alcance (FLUIDEZ). Con ?fps=1 en la dirección se ven los cuadros por segundo reales.
+   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta), MEZCLA, VELO, FLUIDEZ y GOTAS (posición, tamaño y ritmo). */
 (() => {
   const TIEMPOS = { derrite: 0.9, gira: 1.35, cae: 3.6, golpe: 4.15, contenido: 4.3, fin: 6.9 };
   const TINTAS = { papel: [243,240,238], ambar: [244,160,23], cielo: [138,208,219], cafe: [75,54,22] };
@@ -16,6 +20,10 @@
   // Cuánto se aclara la cera detrás del contenido (0 = nada, 1 = desaparece).
   // portada: columna de texto de la portada. resto: todo lo que queda debajo de la portada.
   const VELO = { portada: .6, resto: .88 };
+  // costo: milisegundos que puede tardar un cuadro en este equipo (a 60 por segundo hay 16,7 para todo).
+  // minima: la resolución interna más baja que se acepta (1 = completa). quieto: si ni así alcanza
+  // (más de esos milisegundos por cuadro), el fondo queda quieto y no hay entrada.
+  const FLUIDEZ = { costo: 6, minima: .3, quieto: 45 };
   // x, y y vaivén en fracción de pantalla; r en fracción del tamaño medio; t = segundos por ciclo
   const GOTAS = {
     ambar: [
@@ -160,14 +168,14 @@
   // Sin WebGL, o si la persona pidió más contraste: fondo liso y contenido a la vista de inmediato
   if (!gl || !gl.getExtension('OES_standard_derivatives') || matchMedia('(prefers-contrast: more), (forced-colors: active)').matches) return abortar();
 
-  const portada = document.querySelector('.hero');
+  const portada = document.querySelector('.hero, .page-hero');
   let zona = [0, 1e5, 1e5];      // izquierda y derecha de la columna de texto, pie de la portada (px de pantalla)
   function zonas(){
     if (!portada) return;
     const c = portada.getBoundingClientRect(), m = parseFloat(getComputedStyle(portada).paddingLeft) || 0;
     zona = [c.left+m, c.right-m, c.bottom];
   }
-  let W, H, px, calidad = 1, U = {}, prog, limite = 1e9, t0 = 0, reloj = 0, previo = 0, corre = false, entrando = false, revelado = false, raf = 0, malos = 0, lista = false;
+  let W, H, px, calidad = 1, U = {}, prog, limite = 1e9, reloj = 0, previo = 0, corre = false, entrando = false, revelado = false, raf = 0, lista = false;
   const B = new Float32Array(56);
 
   const textura = (src, u) => new Promise((ok, mal) => {
@@ -198,7 +206,7 @@
     c(U.cP,TINTAS.papel); c(U.cA,TINTAS.ambar); c(U.cS,TINTAS.cielo); c(U.cC,TINTAS.cafe);
     gl.uniform1i(U.uEmb,0); gl.uniform1i(U.uTxt,1); gl.uniform2f(U.uVelo,VELO.portada,VELO.resto);
     await Promise.all([textura(SDF_EMBLEMA,0),textura(SDF_TEXTO,1)]);
-    medir(); lista = true;
+    afinar(raiz.classList.contains('intro')); medir(); lista = true;
   }
 
   function medir(){
@@ -206,10 +214,45 @@
     px = Math.min(devicePixelRatio||1, 1.5)*calidad;
     lienzo.width = Math.round(W*px); lienzo.height = Math.round(H*px);
     gl.viewport(0,0,lienzo.width,lienzo.height);
-    // El café nunca pasa detrás del texto: se queda a la derecha del bloque de la portada
-    const caja = document.querySelector('.hero p');
-    limite = caja ? caja.getBoundingClientRect().right+24 : W*.7;
     zonas();
+    // El café nunca pasa detrás del texto: se queda a la derecha del bloque de la portada o de la columna de contenido
+    const caja = document.querySelector('.hero p');
+    limite = caja ? caja.getBoundingClientRect().right+24 : portada ? zona[1]+24 : W*.7;
+  }
+
+  // Mide cuánto tarda este equipo en dibujar un cuadro y elige la resolución interna.
+  // Dibuja en dos tamaños pequeños: la diferencia da el costo por píxel sin contar lo fijo de cada cuadro.
+  let fijo = false, muyLento = false;
+  function afinar(conEntrada){
+    const pedida = /[?&]calidad=([\d.]+)/.exec(location.search);
+    if (pedida) { calidad = clamp(+pedida[1],.1,1); fijo = true; return; }
+    const pixel = new Uint8Array(4), t = conEntrada ? 1.5 : 20;
+    const prueba = lado => {
+      lienzo.width = lienzo.height = lado; gl.viewport(0,0,lado,lado); W = H = lado; px = 1;
+      const una = k => { dibujar(t+k*.01); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel); };
+      una(0); una(1);                              // calienta: la primera vez se prepara el dibujo
+      const a = performance.now(); for (let k = 0; k < 4; k++) una(k);
+      return (performance.now()-a)/4;
+    };
+    const chico = prueba(128), grande = prueba(512);
+    const porPixel = Math.max(0,grande-chico)/(512*512-128*128);
+    const completo = porPixel*lienzo.clientWidth*lienzo.clientHeight*Math.pow(Math.min(devicePixelRatio||1,1.5),2);
+    calidad = clamp(Math.sqrt(FLUIDEZ.costo/Math.max(completo,.001)),FLUIDEZ.minima,1);
+    muyLento = completo*calidad*calidad > FLUIDEZ.quieto;
+  }
+  // Si con el fondo andando el equipo no llega a unos 48 cuadros por segundo, baja la resolución.
+  // Mira el cuadro típico de cada tanda de 30 (la mediana), así un tirón suelto no cuenta.
+  // Si bajarla no mejora (la pantalla misma va a ese ritmo), la devuelve y deja de ajustar.
+  const tanda = []; let antes = 0;
+  function ritmo(dt){
+    if (fijo || dt > 400) return;
+    if (tanda.push(dt) < 30) return;
+    const medio = tanda.sort((a,b) => a-b)[15]; tanda.length = 0;
+    if (antes) {
+      if (medio > antes*.9) { calidad = Math.min(1,calidad/.7); fijo = true; medir(); return; }
+      antes = 0;
+    }
+    if (medio > 21 && calidad > FLUIDEZ.minima) { antes = medio; calidad = Math.max(FLUIDEZ.minima,calidad*.7); medir(); }
   }
 
   // Posición de una gota dentro de la lámpara; r se devuelve en px
@@ -281,18 +324,15 @@
   function cuadro(ahora){
     if (!corre) return;
     raf = requestAnimationFrame(cuadro);
-    const dt = ahora-previo;
-    if (!entrando && dt < 31) return;          // en reposo: 30 cuadros por segundo bastan y cuidan la batería
-    if (previo && dt < 250) {
-      malos = dt > (entrando?30:48) ? malos+1 : Math.max(0,malos-.5);
-      if (malos > 8 && calidad > .5) { calidad *= .75; malos = 0; medir(); }
-    }
-    previo = ahora; reloj += Math.min(dt,120)/1000;
+    const dt = Math.max(0,ahora-previo); previo = ahora;
+    reloj += Math.min(dt,250)/1000;            // el reloj sigue el tiempo real: en un equipo lento no va en cámara lenta
+    ritmo(dt);
     if (reloj > TIEMPOS.contenido) revelar();
     if (entrando && reloj > TIEMPOS.fin) entrando = false;
     dibujar(reloj);
+    if (medidor) medidor(ahora);
   }
-  const andar = () => { if (corre || !lista) return; corre = true; previo = performance.now(); raf = requestAnimationFrame(cuadro); };
+  const andar = () => { if (corre || !lista || muyLento) return; corre = true; tanda.length = 0; previo = performance.now(); raf = requestAnimationFrame(cuadro); };
   const parar = () => { corre = false; cancelAnimationFrame(raf); };
   function saltar(){ if (reloj < TIEMPOS.contenido) { reloj = TIEMPOS.golpe; revelar(); } }
   function iniciar(){
@@ -300,14 +340,31 @@
     pausado = false; pintarBoton(); parar(); andar();
   }
 
+  // Con ?fps=1 en la dirección: recuadro con los cuadros por segundo reales, para revisar la fluidez en cada equipo
+  let medidor = null;
+  if (/[?&]fps=1/.test(location.search)) {
+    const caja = document.createElement('div'); caja.setAttribute('aria-hidden','true');
+    caja.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#2B1F0E;color:#fff;font:14px/1.45 monospace;padding:8px 12px;border-radius:8px;white-space:pre;pointer-events:none';
+    document.body.appendChild(caja);
+    const e = gl.getExtension('WEBGL_debug_renderer_info'), tarjeta = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'tarjeta: el navegador no la informa';
+    let n = 0, desde = 0, peor = 0, ultimo = 0;
+    medidor = ahora => {
+      if (!desde) desde = ahora; n++; if (ultimo) peor = Math.max(peor,ahora-ultimo); ultimo = ahora;
+      if (ahora-desde >= 1000) { caja.textContent = Math.round(n*1000/(ahora-desde))+' cuadros/s · peor cuadro '+Math.round(peor)+' ms\nlienzo '+lienzo.width+'×'+lienzo.height+' · calidad '+calidad.toFixed(2)+'\n'+tarjeta; n = 0; peor = 0; desde = ahora; }
+    };
+  }
+
   let pausado = false;
+  const recordar = (k,v) => { try { sessionStorage.setItem(k,v); } catch {} };
   const bPausa = document.getElementById('lava-pausa'), bOtra = document.getElementById('lava-otra');
-  const pintarBoton = () => { bPausa.innerHTML = pausado
+  const pintarBoton = () => { if (bPausa) bPausa.innerHTML = pausado
     ? '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>Mover fondo'
     : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.500 1H12v12H8.500z"/></svg>Pausar fondo'; };
-  bPausa.addEventListener('click',() => { pausado = !pausado; pintarBoton(); pausado ? parar() : andar(); });
+  bPausa?.addEventListener('click',() => { pausado = !pausado; recordar('lava-pausa',pausado?'1':'0'); pintarBoton(); pausado ? parar() : andar(); });
   bOtra?.addEventListener('click',iniciar);
-  document.getElementById('saltar').addEventListener('click',saltar);
+  document.getElementById('saltar')?.addEventListener('click',saltar);
+  // Al pasar a otra página la lámpara sigue donde iba
+  addEventListener('pagehide',() => { if (reloj > TIEMPOS.fin) recordar('lava-reloj',reloj.toFixed(2)); });
   for (const e of ['wheel','touchmove','keydown']) addEventListener(e,ev => { if (raiz.classList.contains('intro') && ev.key !== 'Tab') saltar(); },{passive:true});
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); else if (!pausado) andar(); });
   let espera; addEventListener('resize',() => { clearTimeout(espera); espera = setTimeout(() => { if (!lista) return; medir(); if (!corre) dibujar(reloj); },120); });
@@ -315,14 +372,15 @@
   lienzo.addEventListener('webglcontextlost',e => { e.preventDefault(); parar(); revelar(); abortar(); });
 
   preparar().then(() => {
-    let visto = false; try { visto = sessionStorage.getItem('intro') === '1'; sessionStorage.setItem('intro','1'); } catch {}
+    let visto = false, iba = 0, enPausa = false;
+    try { visto = sessionStorage.getItem('intro') === '1'; iba = +sessionStorage.getItem('lava-reloj') || 0; enPausa = sessionStorage.getItem('lava-pausa') === '1'; } catch {}
     raiz.classList.add('lava-lista');          // muestra el botón de pausa: ya hay fondo que pausar
-    window.__lava = { ver: t => { parar(); reloj = t; if (t > TIEMPOS.contenido) revelar(); dibujar(t); }, iniciar };   // para pruebas y capturas
-    pintarBoton();
-    if (raiz.classList.contains('intro') && !(visto && !/[?&]intro=1/.test(location.search))) { entrando = true; andar(); }
-    else {                                    // ya la vio en esta visita, o pidió menos movimiento
-      raiz.classList.remove('intro'); revelado = true; reloj = 12;
-      pausado = quieto.matches; pintarBoton(); dibujar(reloj); if (!pausado) andar();
+    window.__lava = { ver: t => { parar(); reloj = t; if (t > TIEMPOS.contenido) revelar(); dibujar(t); }, iniciar, estado: () => ({ calidad, fijo, muyLento, reloj, pausado, corre }) };   // para pruebas y capturas
+    if (!muyLento && raiz.classList.contains('intro') && !(visto && !/[?&]intro=1/.test(location.search))) {
+      recordar('intro','1'); entrando = true; pintarBoton(); dibujar(0); andar();   // la entrada solo se da por vista donde de verdad se reproduce
+    } else {                                  // otra página, ya la vio en esta visita, pidió menos movimiento o el equipo no alcanza
+      raiz.classList.remove('intro'); revelado = true; reloj = iba > TIEMPOS.fin ? iba : 12;
+      pausado = enPausa || quieto.matches || muyLento; pintarBoton(); dibujar(reloj); if (!pausado) andar();
     }
     document.fonts?.ready.then(() => { medir(); if (!corre) dibujar(reloj); });
   }).catch(e => { console.error('Fondo de lava:',e); abortar(); });
