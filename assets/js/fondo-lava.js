@@ -129,7 +129,7 @@
       float rr=length(q)/(${LOGO.R}.*s), cerca=(1.-smoothstep(1.25,1.9,rr))*uS.w;
       float fase=atan(q.y,q.x)-uE.z-.5+(3.85+3.*clamp(uE.z/13.2,0.,1.))*(rr-uS.y);
       float eA=mix(.5+.5*cos(fase),abs(fract(fase/6.2832)*2.-1.),.55);
-      float eC=max(smoothstep(.34,.06,rr),smoothstep(.85,.2,rr)*pow(.5+.5*cos(fase-1.9),6.)*.55);
+      float eC=max(smoothstep(.34,.06,rr),smoothstep(.8,.2,rr)*pow(.5+.5*cos(fase-.25),8.)*.5);
       fA=mix(fA,eA,cerca); fC=mix(fC,eC,cerca);
       float hU=max(h.x,max(h.y,h.z)), bU=smoothstep(-U*.028,0.,dU)*v;
       vec3 Tn=tinta(fA)*mix(1.,.94+.10*cos(fase*2.+.9),cerca);

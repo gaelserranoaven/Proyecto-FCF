@@ -2,7 +2,7 @@
 
 Sitio institucional de la **Fundación Construyendo Futuro ONG** (Bogotá, desde 2009), hecho desde cero con HTML, CSS y JavaScript, sin dependencias y sin paso de build.
 
-> **Estado: en revisión · versión 1.5 (25 de noviembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
+> **Estado: en revisión · versión 1.6 (26 de diciembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
 
 Se puede ver en https://gaelserranoaven.github.io/Proyecto-FCF/
 
@@ -30,6 +30,7 @@ A la comunidad, a otras fundaciones, a entidades públicas y privadas, y a famil
 |---|---|
 | `assets/css/styles.css` | Todos los estilos. Los colores y medidas están como variables al inicio |
 | `assets/js/main.js` | Menú, animación de entrada, formularios y donaciones |
+| `assets/css/fondo-lava.css` y `assets/js/fondo-lava.js` | Entrada líquida y fondo de lámpara de lava. Solo los carga la portada |
 | `assets/fonts/` | La fuente Sofia Sans, alojada en el propio sitio |
 | `assets/img/` | Logo, íconos del navegador e imagen para compartir (`compartir.png`) |
 
@@ -43,6 +44,7 @@ Abre `index.html` en el navegador. Los enlaces son relativos, así que funciona 
 Para publicarlo en GitHub Pages: Settings → Pages → rama `main`, carpeta `/ (root)`.
 
 ## Cómo funciona hoy cada parte
+- **Entrada de la portada:** al entrar aparece el logo, se derrite, los colores se funden en una espiral y caen para formar un fondo de lámpara de lava. Se ve una vez por visita y se puede saltar con el botón, con una tecla o desplazando. El botón "Pausar fondo" detiene el movimiento. Quien pidió menos movimiento o más contraste en su equipo no ve la entrada. Si el navegador no puede dibujarla, o el archivo no carga, la página se ve igual, con el fondo crema. Para volver a verla: `index.html?intro=1`. Los ajustes (tiempos, colores, cuánto se funden, cuánto se aclara detrás del texto) están al inicio de `assets/js/fondo-lava.js`.
 - **Formularios de contacto y certificados:** validan los datos y muestran el mensaje de "gracias", pero **no envían nada**. Se conectan pegando la dirección del webhook de n8n en el atributo `data-webhook` de cada `<form>`.
 - **Contacto:** hay que elegir un motivo y dejar un correo o un teléfono; con uno de los dos basta. El enlace `contacto.html?motivo=familiar` (o `ayudar`, `entidad`, `empleo`, `otro`) abre el formulario con ese motivo ya marcado.
 - **Donaciones:** todavía no hay pasarela de pagos. El botón "Quiero aportar" explica cómo hacerlo por transferencia y lleva a los datos de la cuenta.
@@ -61,6 +63,7 @@ Contraste mínimo de 4,5:1 en todo el texto, áreas táctiles de 44 px, foco vis
 ## Versiones
 | Versión | Fecha | Qué cambió |
 |---|---|---|
+| 1.6 | 26 dic 2026 | Entrada líquida y fondo de lámpara de lava en la portada |
 | 1.5 | 25 nov 2026 | Revisión completa: la página de personas mayores le habla a la comunidad y a las familias; accesos según quién visita; página Quiénes somos; botón Donar en el menú; donaciones y contacto rehechos; fuente alojada en el sitio; página 404 |
 | 1.4 | 24 nov 2026 | Se quitó "Administración y finanzas"; pestañas con flecha animada; galería de jóvenes centrada en celular |
 | 1.3 | 22 nov 2026 | Datos de las sedes confirmados |
