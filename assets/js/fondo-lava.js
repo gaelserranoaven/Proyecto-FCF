@@ -3,10 +3,15 @@
    1. El logo viaja como "campo de distancia" (SDF): cada píxel guarda qué tan lejos está del borde de cada color.
    2. Las gotas son círculos descritos con la misma medida. Al combinar ambas con un mínimo suave (smin) se funden como líquido.
    3. JavaScript solo mueve 14 gotas; la tarjeta gráfica dibuja el resto.
-   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta) y GOTAS (posición, tamaño y ritmo). */
+   4. Al derretirse, el logo no se separa en tres manchas: se vuelve una sola masa y los colores se funden
+      en espiral (MEZCLA). Al caer, la cera se reparte otra vez en las gotas de la lámpara.
+   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta), MEZCLA y GOTAS (posición, tamaño y ritmo). */
 (() => {
   const TIEMPOS = { derrite: 0.9, gira: 1.35, cae: 3.6, golpe: 4.15, contenido: 4.3, fin: 6.9 };
   const TINTAS = { papel: [251,248,243], ambar: [244,160,23], cielo: [138,208,219], cafe: [75,54,22] };
+  // Cuánto se funden los colores entre sí (0 = cada color por separado, 1 = fundidos en espiral).
+  // entrada: mientras el logo es líquido y gira. lampara: en el fondo que queda después.
+  const MEZCLA = { entrada: 1, lampara: 0 };
   // x, y y vaivén en fracción de pantalla; r en fracción del tamaño medio; t = segundos por ciclo
   const GOTAS = {
     ambar: [
@@ -35,6 +40,12 @@
   uniform vec4 uM;                // desgaste emblema, desgaste texto, ondulacion, desenfoque
   uniform vec4 uPool;             // nivel, ola, volumen, texto jalado
   uniform vec3 cP, cA, cS, cC;
+  uniform vec4 uS;                // mezcla, radio de los brazos, estiramiento de la caida, espiral
+  // de celeste (0) a ambar (1): pasa por tonos claros para que la mezcla no se ensucie
+  vec3 tinta(float f){
+    vec3 a=mix(cS,vec3(.74,.90,.76),smoothstep(0.,.5,f)), b=mix(vec3(.99,.85,.48),cA,smoothstep(.5,1.,f));
+    return mix(a,b,smoothstep(.34,.66,f));
+  }
   float smin(float a, float b, float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
   float drop(vec2 p, vec4 b){ vec2 q=p-b.xy; q.x*=b.w; q.y/=b.w; return length(q)-b.z; }
   vec3 blobs(vec2 p, float k){
@@ -102,6 +113,26 @@
     vec3 A=mix(cA,vec3(1.,.83,.42),h.x*.72*luz); A=mix(A,vec3(.95,.56,.10),borde.x*.35);
     vec3 C=mix(cC,vec3(.50,.35,.17),h.z*.6);
     col=mix(col,S,m.y); col=mix(col,A,m.x); col=mix(col,C,m.z);
+    if(uS.x>.004){                // mezcla: una sola masa con los colores fundidos en espiral
+      float kb=max(U*.045*uS.x,.5), dU=smin(smin(d.x,d.y,kb),d.z,kb);
+      float aU=clamp(fwidth(dU)*.8,.08/uPx,1.2/uPx), mU=1.-smoothstep(-aU,aU,dU);
+      // primero cada punto toma el color de la cera que tiene mas cerca, con los bordes entre colores difuminados
+      vec3 w=exp(-(d-min(d.x,min(d.y,d.z)))/(U*.03));
+      float fA=w.x/(w.x+w.y+1e-5), fC=w.z/(w.x+w.y+w.z);
+      // despues, dentro del remolino, el color sigue los brazos de una espiral que se va enroscando
+      vec2 q=pw-uE.xy; q.y/=1.+.5*uS.z;
+      float rr=length(q)/(${LOGO.R}.*s), cerca=(1.-smoothstep(1.25,1.9,rr))*uS.w;
+      float fase=atan(q.y,q.x)-uE.z-.5+(3.85+3.*clamp(uE.z/13.2,0.,1.))*(rr-uS.y);
+      float eA=mix(.5+.5*cos(fase),abs(fract(fase/6.2832)*2.-1.),.55);
+      float eC=max(smoothstep(.34,.06,rr),smoothstep(.85,.2,rr)*pow(.5+.5*cos(fase-1.9),6.)*.55);
+      fA=mix(fA,eA,cerca); fC=mix(fC,eC,cerca);
+      float hU=max(h.x,max(h.y,h.z)), bU=smoothstep(-U*.028,0.,dU)*v;
+      vec3 Tn=tinta(fA)*mix(1.,.94+.10*cos(fase*2.+.9),cerca);
+      Tn=mix(Tn,mix(vec3(.80,.94,.96),vec3(1.,.83,.42),fA),hU*.66*mix(1.,luz,fA));
+      Tn=mix(Tn,Tn*vec3(.93,.89,.84),bU*.35);
+      vec3 cb=mix(Tn,mix(cC,vec3(.50,.35,.17),hU*.6),fC);
+      col=mix(col,mix(cP,cb,mU),uS.x);
+    }
     col=mix(col,cP,uVelo*smoothstep(.88,.70,p.y/uRes.y));   // en celular la cera se aclara detras del texto
     gl_FragColor=vec4(mix(cP,col,uLogo.w),1.);
   }`;
@@ -146,7 +177,7 @@
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog,0,'a'); 
     const a = gl.getAttribLocation(prog,'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    for (const n of ['uRes','uPx','uT','uVelo','uB','uEmb','uTxt','uLogo','uE','uM','uPool','cP','cA','cS','cC']) U[n]=gl.getUniformLocation(prog,n);
+    for (const n of ['uRes','uPx','uT','uVelo','uB','uEmb','uTxt','uLogo','uE','uM','uPool','uS','cP','cA','cS','cC']) U[n]=gl.getUniformLocation(prog,n);
     const c = (u,v) => gl.uniform3f(u,v[0]/255,v[1]/255,v[2]/255);
     c(U.cP,TINTAS.papel); c(U.cA,TINTAS.ambar); c(U.cS,TINTAS.cielo); c(U.cC,TINTAS.cafe);
     gl.uniform1i(U.uEmb,0); gl.uniform1i(U.uTxt,1);
@@ -218,6 +249,9 @@
     gl.uniform4f(U.uLogo,lx,ly,s,suave(tramo(t,.05,.5)));
     gl.uniform4f(U.uE,Cx,Cy,giro,2.6*suave(tramo(t,T.gira+.1,T.gira+1.4)));
     gl.uniform4f(U.uM, t>T.gira+1.5?99:desgaste(tramo(t,T.gira-.1,T.gira+1.45),1.3,17), t>T.derrite+1.15?99:desgaste(tramo(t,T.derrite,T.derrite+1.15),1.7,10), onda, 3.6*der);
+    const fundido = Math.max(MEZCLA.entrada*suave(tramo(t,T.gira,T.gira+1))*(1-suave(tramo(t,T.golpe,T.golpe+.25))), MEZCLA.lampara);
+    const espiral = suave(tramo(t,T.gira+.35,T.gira+1.25))*(1-tramo(t,T.golpe-.12,T.golpe));
+    gl.uniform4f(U.uS,fundido,cierra,caida,espiral);
     gl.uniform4f(U.uPool,nivel,ola,suave(tramo(t,T.gira+.7,T.golpe+.8)),suave(tramo(t,T.derrite+.1,T.derrite+1.1)));
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
