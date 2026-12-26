@@ -5,13 +5,17 @@
    3. JavaScript solo mueve 14 gotas; la tarjeta gráfica dibuja el resto.
    4. Al derretirse, el logo no se separa en tres manchas: se vuelve una sola masa y los colores se funden
       en espiral (MEZCLA). Al caer, la cera se reparte otra vez en las gotas de la lámpara.
-   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta), MEZCLA y GOTAS (posición, tamaño y ritmo). */
+   5. Cuando aparece el contenido, la cera se aclara detrás de los textos (VELO) para que se lean bien.
+   Para ajustar: TIEMPOS (segundos de la entrada), TINTAS (paleta), MEZCLA, VELO y GOTAS (posición, tamaño y ritmo). */
 (() => {
   const TIEMPOS = { derrite: 0.9, gira: 1.35, cae: 3.6, golpe: 4.15, contenido: 4.3, fin: 6.9 };
-  const TINTAS = { papel: [251,248,243], ambar: [244,160,23], cielo: [138,208,219], cafe: [75,54,22] };
+  const TINTAS = { papel: [243,240,238], ambar: [244,160,23], cielo: [138,208,219], cafe: [75,54,22] };
   // Cuánto se funden los colores entre sí (0 = cada color por separado, 1 = fundidos en espiral).
   // entrada: mientras el logo es líquido y gira. lampara: en el fondo que queda después.
   const MEZCLA = { entrada: 1, lampara: 0 };
+  // Cuánto se aclara la cera detrás del contenido (0 = nada, 1 = desaparece).
+  // portada: columna de texto de la portada. resto: todo lo que queda debajo de la portada.
+  const VELO = { portada: .6, resto: .88 };
   // x, y y vaivén en fracción de pantalla; r en fracción del tamaño medio; t = segundos por ciclo
   const GOTAS = {
     ambar: [
@@ -32,7 +36,7 @@
 
   const FRAG = `#extension GL_OES_standard_derivatives : enable
   precision highp float;
-  uniform vec2 uRes; uniform float uPx, uT, uVelo;
+  uniform vec2 uRes, uVelo; uniform float uPx, uT;
   uniform vec4 uB[14];            // x, y, radio, estiramiento
   uniform sampler2D uEmb, uTxt;
   uniform vec4 uLogo;             // centro del logo xy, escala, opacidad
@@ -40,6 +44,7 @@
   uniform vec4 uM;                // desgaste emblema, desgaste texto, ondulacion, desenfoque
   uniform vec4 uPool;             // nivel, ola, volumen, texto jalado
   uniform vec3 cP, cA, cS, cC;
+  uniform vec4 uZ;                // columna de texto: izquierda y derecha, pie de la portada, cuanto aplica el velo
   uniform vec4 uS;                // mezcla, radio de los brazos, estiramiento de la caida, espiral
   // de celeste (0) a ambar (1): pasa por tonos claros para que la mezcla no se ensucie
   vec3 tinta(float f){
@@ -133,7 +138,10 @@
       vec3 cb=mix(Tn,mix(cC,vec3(.50,.35,.17),hU*.6),fC);
       col=mix(col,mix(cP,cb,mU),uS.x);
     }
-    col=mix(col,cP,uVelo*smoothstep(.88,.70,p.y/uRes.y));   // en celular la cera se aclara detras del texto
+    // velo de lectura: la cera se aclara detras de la columna de texto y debajo de la portada
+    float dentro=smoothstep(uZ.x-70.,uZ.x+10.,p.x)*(1.-smoothstep(uZ.y-10.,uZ.y+70.,p.x));
+    float bajo=smoothstep(uZ.z-170.,uZ.z+10.,p.y);
+    col=mix(col,cP,uZ.w*max(dentro*uVelo.x,bajo*uVelo.y));
     gl_FragColor=vec4(mix(cP,col,uLogo.w),1.);
   }`;
   const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -148,9 +156,17 @@
   const sale = x => 1-Math.pow(1-x,3);
 
   const gl = lienzo.getContext('webgl', { alpha:false, antialias:false, depth:false, stencil:false, powerPreference:'low-power' });
-  const abortar = () => { raiz.classList.remove('intro'); lienzo.style.display = 'none'; document.querySelector('.lava-ctl')?.remove(); };
-  if (!gl || !gl.getExtension('OES_standard_derivatives')) return abortar();
+  const abortar = () => { raiz.classList.remove('intro','lava-lista'); lienzo.style.display = 'none'; document.querySelector('.lava-ctl')?.remove(); };
+  // Sin WebGL, o si la persona pidió más contraste: fondo liso y contenido a la vista de inmediato
+  if (!gl || !gl.getExtension('OES_standard_derivatives') || matchMedia('(prefers-contrast: more), (forced-colors: active)').matches) return abortar();
 
+  const portada = document.querySelector('.hero');
+  let zona = [0, 1e5, 1e5];      // izquierda y derecha de la columna de texto, pie de la portada (px de pantalla)
+  function zonas(){
+    if (!portada) return;
+    const c = portada.getBoundingClientRect(), m = parseFloat(getComputedStyle(portada).paddingLeft) || 0;
+    zona = [c.left+m, c.right-m, c.bottom];
+  }
   let W, H, px, calidad = 1, U = {}, prog, limite = 1e9, t0 = 0, reloj = 0, previo = 0, corre = false, entrando = false, revelado = false, raf = 0, malos = 0, lista = false;
   const B = new Float32Array(56);
 
@@ -177,10 +193,10 @@
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog,0,'a'); 
     const a = gl.getAttribLocation(prog,'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    for (const n of ['uRes','uPx','uT','uVelo','uB','uEmb','uTxt','uLogo','uE','uM','uPool','uS','cP','cA','cS','cC']) U[n]=gl.getUniformLocation(prog,n);
+    for (const n of ['uRes','uPx','uT','uVelo','uB','uEmb','uTxt','uLogo','uE','uM','uPool','uS','uZ','cP','cA','cS','cC']) U[n]=gl.getUniformLocation(prog,n);
     const c = (u,v) => gl.uniform3f(u,v[0]/255,v[1]/255,v[2]/255);
     c(U.cP,TINTAS.papel); c(U.cA,TINTAS.ambar); c(U.cS,TINTAS.cielo); c(U.cC,TINTAS.cafe);
-    gl.uniform1i(U.uEmb,0); gl.uniform1i(U.uTxt,1);
+    gl.uniform1i(U.uEmb,0); gl.uniform1i(U.uTxt,1); gl.uniform2f(U.uVelo,VELO.portada,VELO.resto);
     await Promise.all([textura(SDF_EMBLEMA,0),textura(SDF_TEXTO,1)]);
     medir(); lista = true;
   }
@@ -193,6 +209,7 @@
     // El café nunca pasa detrás del texto: se queda a la derecha del bloque de la portada
     const caja = document.querySelector('.hero p');
     limite = caja ? caja.getBoundingClientRect().right+24 : W*.7;
+    zonas();
   }
 
   // Posición de una gota dentro de la lámpara; r se devuelve en px
@@ -244,7 +261,7 @@
     const ola = g<0 ? 0 : H*(.012+.045*Math.exp(-1.5*g));
     const der = tramo(t,T.derrite,T.derrite+.8), onda = 4.2*s*.6*suave(der)*(1-.9*tramo(t,T.golpe,T.fin));
     gl.uniform2f(U.uRes,W,H); gl.uniform1f(U.uPx,px); gl.uniform1f(U.uT,t);
-    gl.uniform1f(U.uVelo, W<H ? .55*suave(tramo(t,T.golpe,T.golpe+1)) : 0);
+    gl.uniform4f(U.uZ,zona[0],zona[1],zona[2],suave(tramo(t,T.golpe,T.golpe+1)));
     gl.uniform4fv(U.uB,B);
     gl.uniform4f(U.uLogo,lx,ly,s,suave(tramo(t,.05,.5)));
     gl.uniform4f(U.uE,Cx,Cy,giro,2.6*suave(tramo(t,T.gira+.1,T.gira+1.4)));
@@ -294,10 +311,12 @@
   for (const e of ['wheel','touchmove','keydown']) addEventListener(e,ev => { if (raiz.classList.contains('intro') && ev.key !== 'Tab') saltar(); },{passive:true});
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); else if (!pausado) andar(); });
   let espera; addEventListener('resize',() => { clearTimeout(espera); espera = setTimeout(() => { if (!lista) return; medir(); if (!corre) dibujar(reloj); },120); });
+  let debe = 0; addEventListener('scroll',() => { zonas(); if (corre || !lista || debe) return; debe = requestAnimationFrame(() => { debe = 0; if (!corre) dibujar(reloj); }); },{passive:true});
   lienzo.addEventListener('webglcontextlost',e => { e.preventDefault(); parar(); revelar(); abortar(); });
 
   preparar().then(() => {
     let visto = false; try { visto = sessionStorage.getItem('intro') === '1'; sessionStorage.setItem('intro','1'); } catch {}
+    raiz.classList.add('lava-lista');          // muestra el botón de pausa: ya hay fondo que pausar
     window.__lava = { ver: t => { parar(); reloj = t; if (t > TIEMPOS.contenido) revelar(); dibujar(t); }, iniciar };   // para pruebas y capturas
     pintarBoton();
     if (raiz.classList.contains('intro') && !(visto && !/[?&]intro=1/.test(location.search))) { entrando = true; andar(); }
