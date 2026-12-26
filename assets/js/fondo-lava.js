@@ -123,7 +123,7 @@
       float aU=clamp(fwidth(dU)*.8,.08/uPx,1.2/uPx), mU=1.-smoothstep(-aU,aU,dU);
       // primero cada punto toma el color de la cera que tiene mas cerca, con los bordes entre colores difuminados
       vec3 w=exp(-(d-min(d.x,min(d.y,d.z)))/(U*.03));
-      float fA=w.x/(w.x+w.y+1e-5), fC=w.z/(w.x+w.y+w.z);
+      float fA=w.x/max(w.x+w.y,1e-3), fC=w.z/max(w.x+w.y+w.z,1e-3);
       // despues, dentro del remolino, el color sigue los brazos de una espiral que se va enroscando
       vec2 q=pw-uE.xy; q.y/=1.+.5*uS.z;
       float rr=length(q)/(${LOGO.R}.*s), cerca=(1.-smoothstep(1.25,1.9,rr))*uS.w;
