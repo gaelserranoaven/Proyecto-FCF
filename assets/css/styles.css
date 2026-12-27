@@ -836,6 +836,15 @@ fieldset.field > legend { font-weight: 600; font-size: 1rem; padding: 0; margin-
 .three-steps .s .n { width: 48px; height: 48px; border-radius: 50%; background: var(--brand-orange); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .three-steps .s p { color: var(--muted); font-size: 1rem; }
 
+/* Solicitud en pasos: datos, código y certificado listo */
+.cert-paso[hidden], .cert-paso [hidden] { display: none; }
+.cert-paso h2:focus { outline: none; }
+.cert-texto { margin-top: 16px; font-size: 1.125rem; color: var(--muted); overflow-wrap: anywhere; }
+.cert-ayuda { font-size: 1rem; color: var(--muted); }
+.cert-codigo { max-width: 280px; min-height: 64px; font-size: 1.75rem; font-weight: 600; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.cert-enlace { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; color: var(--brand-brown); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cert-paso .btn:disabled { opacity: .65; cursor: not-allowed; }
+
 /* ==========================================================
    ANIMACIÓN (HANDOFF §5) — transform y opacity
    Todo queda visible si no hay JS: las reglas dependen de .js

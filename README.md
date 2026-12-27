@@ -2,7 +2,7 @@
 
 Sitio institucional de la **Fundación Construyendo Futuro ONG** (Bogotá, desde 2009), hecho desde cero con HTML, CSS y JavaScript, sin dependencias y sin paso de build.
 
-> **Estado: en revisión · versión 1.9 (26 de diciembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
+> **Estado: en revisión · versión 1.10 (26 de diciembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
 
 Se puede ver en https://gaelserranoaven.github.io/Proyecto-FCF/
 
@@ -23,7 +23,7 @@ A la comunidad, a otras fundaciones, a entidades públicas y privadas, y a famil
 | `contacto.html` | Formulario de contacto |
 | `trabaja-con-nosotros.html` | Formulario para enviar la hoja de vida |
 | `donaciones.html` | Donaciones en dinero, en especie y en tiempo |
-| `certificados.html` | Solicitud de certificados laborales |
+| `certificados.html` | Solicitud de certificados laborales en tres pasos: datos, código que llega al correo y certificado listo |
 | `404.html` | Página que se muestra cuando una dirección no existe |
 
 ## Archivos
@@ -31,11 +31,12 @@ A la comunidad, a otras fundaciones, a entidades públicas y privadas, y a famil
 |---|---|
 | `assets/css/styles.css` | Todos los estilos. Los colores y medidas están como variables al inicio |
 | `assets/js/main.js` | Menú, animación de entrada, formularios y donaciones |
+| `assets/js/certificados.js` | Solicitud de certificados: valida los datos, pide el código y muestra el certificado. Habla con el flujo de n8n cuya dirección está en `data-api` |
 | `assets/css/fondo-lava.css` y `assets/js/fondo-lava.js` | Fondo de lámpara de lava (todas las páginas) y entrada líquida del logo (solo la portada) |
 | `assets/fonts/` | La fuente Sofia Sans, alojada en el propio sitio |
 | `assets/img/` | Logo, íconos del navegador e imagen para compartir (`compartir.png`) |
 
-El sitio no carga nada de otros servidores: ni fuentes, ni mapas, ni programas de seguimiento.
+El sitio no carga nada de otros servidores: ni fuentes, ni mapas, ni programas de seguimiento. La única excepción es la solicitud de certificados, que se comunica con `n8n.auraproject.com.co` para enviar el código y generar el PDF.
 
 Los `.html` se generan con un script que no está en este repositorio. Si editas una página a mano, avisa para llevar el cambio al generador; de lo contrario se pierde en la siguiente versión.
 
@@ -47,12 +48,13 @@ Para publicarlo en GitHub Pages: Settings → Pages → rama `main`, carpeta `/ 
 ## Cómo funciona hoy cada parte
 - **Fondo de lámpara de lava:** está en todas las páginas, detrás del contenido. El botón "Pausar fondo" (arriba a la derecha) lo detiene, y la pausa se recuerda al pasar de una página a otra. La lámpara sigue donde iba al cambiar de página. Antes de empezar mide el equipo y elige su resolución para ir fluido; si el equipo no puede, queda quieto. Para ver los cuadros por segundo reales: añadir `?fps=1` a la dirección.
 - **Entrada de la portada:** al entrar aparece el logo, se derrite, los colores se funden en una espiral y caen para formar el fondo. Se ve una vez por visita y se puede saltar con el botón, con una tecla o desplazando. Quien pidió menos movimiento o más contraste en su equipo no ve la entrada. Si el navegador no puede dibujarla, o el archivo no carga, la página se ve igual, con el fondo crema. Para volver a verla: `index.html?intro=1`. Los ajustes (tiempos, colores, cuánto se funden, cuánto se aclara detrás del texto, fluidez) están al inicio de `assets/js/fondo-lava.js`.
-- **Formularios de contacto, certificados y trabajo:** validan los datos y muestran el mensaje de "gracias", pero **no envían nada**. Se conectan pegando la dirección del webhook de n8n en el atributo `data-webhook` de cada `<form>`.
+- **Formularios de contacto y trabajo:** validan los datos y muestran el mensaje de "gracias", pero **no envían nada**. Se conectan pegando la dirección del webhook de n8n en el atributo `data-webhook` de cada `<form>`.
+- **Certificados:** ya se conecta con n8n. Lo maneja `assets/js/certificados.js` (no `main.js`) y la dirección del flujo está en el atributo `data-api` de la tarjeta. Son tres pasos: la persona escribe documento, fecha de expedición y correo; recibe un código de 6 números; al confirmarlo, el PDF le llega al correo y lo puede abrir desde la página. La página nunca dice si un dato está mal: así nadie puede averiguar quién trabaja en la fundación. No guarda datos personales en el navegador. Mientras el flujo no esté publicado en n8n, muestra "No pudimos enviar tu solicitud".
 - **Contacto:** hay que elegir un motivo y dejar un correo o un teléfono; con uno de los dos basta. El enlace `contacto.html?motivo=familiar` (o `ayudar`, `entidad`, `otro`) abre el formulario con ese motivo ya marcado. `?motivo=empleo` lleva a la página de trabajo.
 - **Trabaja con nosotros:** formulario de un solo paso (nombre y celular; correo, área y hoja de vida opcionales). La hoja de vida puede ser PDF, Word o foto, hasta 5 MB. Como lleva un archivo, se envía como `multipart/form-data`, no como JSON. En celular aparece un botón fijo abajo cuando el formulario no está a la vista. Igual que los demás, **no envía nada** hasta pegar el webhook en `data-webhook`.
 - **Donaciones:** todavía no hay pasarela de pagos. El botón "Quiero aportar" explica cómo hacerlo por transferencia y lleva a los datos de la cuenta.
 - **Fotos:** todas son marcadores. Solo se publican fotos de personas con autorización firmada (Ley 1581 de 2012).
-- **Datos pendientes:** hay 69 (25 fotos y 44 datos). Se encuentran buscando `class="pendiente"` en los `.html`.
+- **Datos pendientes:** hay 67 (25 fotos y 42 datos). Se encuentran buscando `class="pendiente"` en los `.html`.
 
 ## Antes de publicar de verdad
 1. Quitar `<meta name="robots" content="noindex, nofollow">` de cada página y cambiar `robots.txt`.
@@ -66,6 +68,7 @@ Contraste mínimo de 4,5:1 en todo el texto, áreas táctiles de 44 px, foco vis
 ## Versiones
 | Versión | Fecha | Qué cambió |
 |---|---|---|
+| 1.10 | 26 dic 2026 | Solicitud de certificados en tres pasos con código al correo, conectada al flujo de n8n; se quitan nombre, sede y las menciones a la nómina |
 | 1.9 | 26 dic 2026 | Al pasar de una página a otra el fondo ya no desaparece un instante: se dibuja antes del primer cuadro y la medida del equipo se hace una sola vez por visita |
 | 1.8 | 26 dic 2026 | Página "Trabaja con nosotros" con formulario para enviar la hoja de vida; el botón oscuro del menú lleva allá y "Contacto" queda como enlace |
 | 1.7 | 26 dic 2026 | Fondo de lámpara de lava en todas las páginas y animación más fluida |

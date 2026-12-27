@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Certificados laborales — Fundación Construyendo Futuro</title>
-<meta name="description" content="Solicita en línea tu certificado laboral de la Fundación Construyendo Futuro. Se envía al correo registrado en nómina.">
+<meta name="description" content="Solicita en línea tu certificado laboral de la Fundación Construyendo Futuro. Confirma tu correo con un código y recíbelo en PDF.">
 <meta name="theme-color" content="#F3F0EE">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="Certificados laborales — Fundación Construyendo Futuro">
-<meta property="og:description" content="Solicita en línea tu certificado laboral de la Fundación Construyendo Futuro. Se envía al correo registrado en nómina.">
+<meta property="og:description" content="Solicita en línea tu certificado laboral de la Fundación Construyendo Futuro. Confirma tu correo con un código y recíbelo en PDF.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_CO">
 <meta property="og:site_name" content="Fundación Construyendo Futuro">
@@ -83,78 +83,96 @@
   </div>
 
   <ol class="three-steps" style="list-style:none;padding:0">
-    <li class="s" data-reveal><span class="n" aria-hidden="true">1</span><strong>Envías la solicitud</strong><p>Con tu documento y el tipo de certificado.</p></li>
-    <li class="s" data-reveal><span class="n" aria-hidden="true">2</span><strong>Validamos tus datos</strong><p>Talento humano revisa tu historial.</p></li>
-    <li class="s" data-reveal><span class="n" aria-hidden="true">3</span><strong>Lo recibes en tu correo</strong><p>En máximo <span class="pendiente">N</span> días hábiles.</p></li>
+    <li class="s" data-reveal><span class="n" aria-hidden="true">1</span><strong>Escribes tus datos</strong><p>Tu documento, su fecha de expedición y tu correo.</p></li>
+    <li class="s" data-reveal><span class="n" aria-hidden="true">2</span><strong>Confirmas el código</strong><p>Te enviamos 6 números al correo que escribiste.</p></li>
+    <li class="s" data-reveal><span class="n" aria-hidden="true">3</span><strong>Recibes tu certificado</strong><p>Te llega en PDF y también lo puedes abrir aquí.</p></li>
   </ol>
 
   <div class="form-layout">
-    <div class="form-card" data-reveal>
-      <form data-form data-webhook="" novalidate>
-        <div class="form-body">
-          <h2>Datos de tu solicitud</h2>
-          <fieldset class="field">
-            <legend>Tipo de certificado</legend>
-            <div class="options"><div class="opt"><input type="radio" id="tipo-salario" name="tipo" value="salario" checked><label for="tipo-salario">Con salario</label></div><div class="opt"><input type="radio" id="tipo-sin-salario" name="tipo" value="sin-salario"><label for="tipo-sin-salario">Sin salario</label></div><div class="opt"><input type="radio" id="tipo-funciones" name="tipo" value="funciones"><label for="tipo-funciones">Con funciones</label></div></div>
-          </fieldset>
+    <div class="form-card" data-reveal data-cert data-api="https://n8n.auraproject.com.co/webhook/">
 
-          <div class="grid-2">
-            <div class="field"><label for="tipo-doc">Tipo de documento</label>
-              <select class="select" id="tipo-doc" name="tipo_documento" required>
-                <option value="cc">Cédula de ciudadanía</option>
-                <option value="ce">Cédula de extranjería</option>
-                <option value="pasaporte">Pasaporte</option>
-                <option value="ppt">Permiso por Protección Temporal (PPT)</option>
-              </select><p class="error" role="alert"></p></div>
-            <div class="field"><label for="num-doc">Número de documento</label>
-              <input class="input" id="num-doc" name="numero_documento" type="text" inputmode="numeric" data-digits autocomplete="off" placeholder="Solo números" required>
-              <p class="error" role="alert"></p></div>
+      <!-- Paso 1: datos -->
+      <form class="cert-paso" data-paso="datos" novalidate>
+        <h2 tabindex="-1">Datos de tu solicitud</h2>
+        <fieldset class="field">
+          <legend>Tipo de certificado</legend>
+          <div class="options">
+            <div class="opt"><input type="radio" id="tipo-salario" name="tipo" value="con_salario" checked><label for="tipo-salario">Con salario</label></div>
+            <div class="opt"><input type="radio" id="tipo-sin-salario" name="tipo" value="sin_salario"><label for="tipo-sin-salario">Sin salario</label></div>
+            <div class="opt"><input type="radio" id="tipo-funciones" name="tipo" value="con_funciones"><label for="tipo-funciones">Con funciones</label></div>
           </div>
-          <div class="grid-2">
-            <div class="field"><label for="nombre">Nombre completo</label><input class="input" id="nombre" name="nombre" type="text" autocomplete="name" required><p class="error" role="alert"></p></div>
-            <div class="field"><label for="correo">Correo</label><input class="input" id="correo" name="correo" type="email" autocomplete="email" required placeholder="nombre@correo.com" inputmode="email"><p class="error" role="alert"></p></div>
-          </div>
-          <div class="field"><label for="sede">Sede donde trabajaste</label>
-            <select class="select" id="sede" name="sede" required>
-              <option value="">Selecciona una opción</option>
-              <option value="samper-mendoza">Samper Mendoza</option>
-              <option value="la-favorita">La Favorita</option>
-              <option value="administrativa">Área administrativa</option>
-            </select><p class="error" role="alert"></p></div>
+        </fieldset>
 
-          <fieldset class="field">
-            <legend>¿Trabajas hoy con la fundación?</legend>
-            <div class="options"><div class="opt"><input type="radio" id="vinculado-si" name="vinculado" value="si" checked><label for="vinculado-si">Sí, trabajo actualmente</label></div><div class="opt"><input type="radio" id="vinculado-no" name="vinculado" value="no"><label for="vinculado-no">No, ya terminé mi contrato</label></div></div>
-          </fieldset>
-
-          <div class="hp" aria-hidden="true"><label>No llenar este campo <input type="text" name="empresa_web" tabindex="-1" autocomplete="off"></label></div>
-
-          <div class="consent">
-            <div class="consent__row">
-              <input type="checkbox" id="autoriza" name="autorizacion" required data-msg="Necesitamos tu autorización para procesar la solicitud.">
-              <label for="autoriza">Autorizo el tratamiento de mis datos para expedir el certificado, según la <a href="transparencia.html#datos">política de datos personales</a>.</label>
-            </div>
-            <p class="error" role="alert"></p>
-          </div>
-
-          <p class="hint field-note">Enviamos el certificado solo al correo que está registrado en nómina.</p>
-          <div class="form-actions"><button class="btn btn-primary" type="submit">Solicitar certificado</button></div>
-          <p class="form-status" role="status" aria-live="polite"></p>
+        <div class="grid-2">
+          <div class="field"><label for="tipo-doc">Tipo de documento</label>
+            <select class="select" id="tipo-doc" name="tipo_documento">
+              <option value="cc">Cédula de ciudadanía</option>
+              <option value="ce">Cédula de extranjería</option>
+              <option value="pasaporte">Pasaporte</option>
+              <option value="ppt">Permiso por Protección Temporal (PPT)</option>
+            </select></div>
+          <div class="field"><label for="num-doc">Número de documento</label>
+            <input class="input" id="num-doc" name="numero_documento" type="text" inputmode="numeric" data-digits autocomplete="off" aria-describedby="err-doc" required>
+            <p class="error" id="err-doc" role="alert"></p></div>
         </div>
 
-        <div class="thanks" role="status">
-          <h2>Recibimos tu solicitud.</h2>
-          <p>Te enviaremos el certificado al correo registrado en nómina en máximo <span class="pendiente">N</span> días hábiles.</p>
-          <button class="btn btn-outline" type="button" data-again>Hacer otra solicitud</button>
+        <div class="field"><label for="fecha-exp">Fecha de expedición del documento</label>
+          <input class="input" id="fecha-exp" name="fecha_expedicion" type="date" autocomplete="off" aria-describedby="ayuda-fecha err-fecha" required>
+          <p class="cert-ayuda" id="ayuda-fecha">Es la fecha en que te entregaron el documento, no la de tu nacimiento. Está impresa en él.</p>
+          <p class="error" id="err-fecha" role="alert"></p></div>
+
+        <div class="field"><label for="correo">Correo</label>
+          <input class="input" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" aria-describedby="ayuda-correo err-correo" required>
+          <p class="cert-ayuda" id="ayuda-correo">Aquí te llegan el código y el certificado.</p>
+          <p class="error" id="err-correo" role="alert"></p></div>
+
+        <div class="hp" aria-hidden="true"><label>No llenar este campo <input type="text" name="empresa_web" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="consent">
+          <div class="consent__row">
+            <input type="checkbox" id="autoriza" name="autorizacion" aria-describedby="err-autoriza" required>
+            <label for="autoriza">Autorizo el tratamiento de mis datos para expedir el certificado, según la <a href="transparencia.html#datos">política de datos personales</a>.</label>
+          </div>
+          <p class="error" id="err-autoriza" role="alert"></p>
         </div>
+
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Enviarme el código</button></div>
+        <p class="form-status" role="status" aria-live="polite"></p>
       </form>
+
+      <!-- Paso 2: código -->
+      <form class="cert-paso" data-paso="codigo" novalidate hidden>
+        <h2 tabindex="-1">Escribe el código</h2>
+        <p class="cert-texto">Si tus datos coinciden con los de la fundación, te llegará un código de 6 números a <strong data-correo></strong>. Vence en 15 minutos.</p>
+        <div class="field"><label for="codigo">Código de 6 números</label>
+          <input class="input cert-codigo" id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="err-codigo" required>
+          <p class="error" id="err-codigo" role="alert"></p></div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Confirmar código</button>
+          <button class="btn btn-outline" type="button" data-reenviar>Enviar otro código</button>
+        </div>
+        <p class="form-status" role="status" aria-live="polite"></p>
+        <p class="cert-texto">¿No te llega? Revisa el correo no deseado y que tus datos estén bien escritos.</p>
+        <button class="cert-enlace" type="button" data-volver>Corregir mis datos</button>
+      </form>
+
+      <!-- Paso 3: listo -->
+      <div class="cert-paso" data-paso="listo" hidden>
+        <h2 tabindex="-1">Tu certificado está listo</h2>
+        <p class="cert-texto" data-entrega></p>
+        <div class="form-actions">
+          <a class="btn btn-primary" data-enlace target="_blank" rel="noopener noreferrer">Abrir mi certificado</a>
+          <button class="btn btn-outline" type="button" data-otra>Hacer otra solicitud</button>
+        </div>
+      </div>
+
+      <noscript><p class="cert-texto">Para pedir tu certificado aquí, activa JavaScript en tu navegador o escríbenos a contacto@fundacionconstruyendofuturo.org.</p></noscript>
     </div>
 
     <div class="aside-cards">
       <div class="info-card info-card--sky" data-reveal>
-                <h3>Solo al correo de nómina</h3>
-        <p>Solo enviamos certificados al correo que está registrado en nómina. Si cambiaste de correo, escríbenos primero.</p>
-        <a class="btn btn-outline" href="contacto.html?motivo=otro" style="margin-top:8px">Actualizar mi correo</a>
+        <h3>¿No te llega el código?</h3>
+        <p>Por seguridad, la página no dice si un dato está mal. Revisa el número de documento, la fecha de expedición y el correo no deseado.</p>
       </div>
       <div class="info-card" data-reveal>
                 <h3>¿Dudas?</h3>
@@ -211,5 +229,6 @@
 </footer>
 
 <script src="assets/js/main.js" defer></script>
+<script src="assets/js/certificados.js" defer></script>
 </body>
 </html>
