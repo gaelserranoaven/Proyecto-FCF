@@ -2,7 +2,7 @@
 
 Sitio institucional de la **Fundación Construyendo Futuro ONG** (Bogotá, desde 2009), hecho desde cero con HTML, CSS y JavaScript, sin dependencias y sin paso de build.
 
-> **Estado: en revisión · versión 1.8 (26 de diciembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
+> **Estado: en revisión · versión 1.9 (26 de diciembre de 2026).** Es una propuesta de diseño para que la fundación la compare con su web actual corregida. Las páginas llevan `noindex` y `robots.txt` bloquea a los buscadores. Los recuadros naranja punteados son datos y fotos que la fundación todavía debe entregar.
 
 Se puede ver en https://gaelserranoaven.github.io/Proyecto-FCF/
 
@@ -67,6 +67,7 @@ Contraste mínimo de 4,5:1 en todo el texto, áreas táctiles de 44 px, foco vis
 | Versión | Fecha | Qué cambió |
 |---|---|---|
 | 1.8 | 26 dic 2026 | Página "Trabaja con nosotros" con formulario para enviar la hoja de vida; el botón oscuro del menú lleva allá y "Contacto" queda como enlace |
+| 1.9 | 26 dic 2026 | Al pasar de una página a otra el fondo ya no desaparece un instante: se dibuja antes del primer cuadro y la medida del equipo se hace una sola vez por visita |
 | 1.7 | 26 dic 2026 | Fondo de lámpara de lava en todas las páginas y animación más fluida |
 | 1.6 | 26 dic 2026 | Entrada líquida y fondo de lámpara de lava en la portada |
 | 1.5 | 25 nov 2026 | Revisión completa: la página de personas mayores le habla a la comunidad y a las familias; accesos según quién visita; página Quiénes somos; botón Donar en el menú; donaciones y contacto rehechos; fuente alojada en el sitio; página 404 |

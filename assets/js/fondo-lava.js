@@ -191,7 +191,9 @@
     i.src = src;
   });
 
-  async function preparar(){
+  // Arma el dibujo sin esperar nada: así una página sin entrada pinta el fondo en su primer cuadro
+  // y la lámpara no desaparece ni un instante al pasar de una página a otra.
+  function armar(){
     const sh = (tipo,src) => { const s=gl.createShader(tipo); gl.shaderSource(s,src); gl.compileShader(s); return s; };
     prog = gl.createProgram();
     gl.attachShader(prog,sh(gl.VERTEX_SHADER,VERT)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FRAG)); gl.linkProgram(prog);
@@ -205,9 +207,13 @@
     const c = (u,v) => gl.uniform3f(u,v[0]/255,v[1]/255,v[2]/255);
     c(U.cP,TINTAS.papel); c(U.cA,TINTAS.ambar); c(U.cS,TINTAS.cielo); c(U.cC,TINTAS.cafe);
     gl.uniform1i(U.uEmb,0); gl.uniform1i(U.uTxt,1); gl.uniform2f(U.uVelo,VELO.portada,VELO.resto);
-    await Promise.all([textura(SDF_EMBLEMA,0),textura(SDF_TEXTO,1)]);
-    afinar(raiz.classList.contains('intro')); medir(); lista = true;
+    for (const u of [0,1]) {                       // texturas de relleno de 1 px: el logo real solo hace falta en la entrada
+      gl.activeTexture(gl.TEXTURE0+u); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128]));
+    }
   }
+  let logo = null;                                 // las dos texturas del logo, cargadas una sola vez y solo si se va a ver la entrada
+  const texturas = () => logo || (logo = Promise.all([textura(SDF_EMBLEMA,0),textura(SDF_TEXTO,1)]));
 
   function medir(){
     W = lienzo.clientWidth; H = lienzo.clientHeight;
@@ -220,12 +226,18 @@
     limite = caja ? caja.getBoundingClientRect().right+24 : portada ? zona[1]+24 : W*.7;
   }
 
+  const huella = () => innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1);
   // Mide cuánto tarda este equipo en dibujar un cuadro y elige la resolución interna.
   // Dibuja en dos tamaños pequeños: la diferencia da el costo por píxel sin contar lo fijo de cada cuadro.
-  let fijo = false, muyLento = false;
-  function afinar(conEntrada){
+  let fijo = false, muyLento = false, repasar = false;
+  function afinar(conEntrada, otraVez){
     const pedida = /[?&]calidad=([\d.]+)/.exec(location.search);
     if (pedida) { calidad = clamp(+pedida[1],.1,1); fijo = true; return; }
+    if (!otraVez) try {                            // ya se midió en otra página de esta visita, con la misma ventana
+      const g = JSON.parse(sessionStorage.getItem('lava-medida') || 'null');
+      if (g && g.k === huella()) { calidad = clamp(+g.c,FLUIDEZ.minima,1); fijo = !!g.f; muyLento = !!g.l; return; }
+    } catch {}
+    repasar = !otraVez && !conEntrada;             // medida tomada mientras la página carga: se repasa después
     const pixel = new Uint8Array(4), t = conEntrada ? 1.5 : 20;
     const prueba = lado => {
       lienzo.width = lienzo.height = lado; gl.viewport(0,0,lado,lado); W = H = lado; px = 1;
@@ -237,8 +249,9 @@
     const chico = prueba(128), grande = prueba(512);
     const porPixel = Math.max(0,grande-chico)/(512*512-128*128);
     const completo = porPixel*lienzo.clientWidth*lienzo.clientHeight*Math.pow(Math.min(devicePixelRatio||1,1.5),2);
-    calidad = clamp(Math.sqrt(FLUIDEZ.costo/Math.max(completo,.001)),FLUIDEZ.minima,1);
-    muyLento = completo*calidad*calidad > FLUIDEZ.quieto;
+    const c = clamp(Math.sqrt(FLUIDEZ.costo/Math.max(completo,.001)),FLUIDEZ.minima,1);
+    if (otraVez && c <= calidad) return;           // el repaso solo puede subir la resolución: el equipo ocupado mide de más, nunca de menos
+    calidad = c; muyLento = completo*calidad*calidad > FLUIDEZ.quieto;
   }
   // Si con el fondo andando el equipo no llega a unos 48 cuadros por segundo, baja la resolución.
   // Mira el cuadro típico de cada tanda de 30 (la mediana), así un tirón suelto no cuenta.
@@ -337,7 +350,7 @@
   function saltar(){ if (reloj < TIEMPOS.contenido) { reloj = TIEMPOS.golpe; revelar(); } }
   function iniciar(){
     scrollTo(0,0); revelado = false; entrando = true; reloj = 0; raiz.classList.remove('entra'); raiz.classList.add('intro');
-    pausado = false; pintarBoton(); parar(); andar();
+    pausado = false; pintarBoton(); parar(); texturas().then(andar);
   }
 
   // Con ?fps=1 en la dirección: recuadro con los cuadros por segundo reales, para revisar la fluidez en cada equipo
@@ -364,24 +377,47 @@
   bOtra?.addEventListener('click',iniciar);
   document.getElementById('saltar')?.addEventListener('click',saltar);
   // Al pasar a otra página la lámpara sigue donde iba
-  addEventListener('pagehide',() => { if (reloj > TIEMPOS.fin) recordar('lava-reloj',reloj.toFixed(2)); });
+  addEventListener('pagehide',() => {
+    if (reloj > TIEMPOS.fin) recordar('lava-reloj',reloj.toFixed(2));
+    // si se va a mitad de una prueba de ritmo (resolución bajada sin confirmar), se guarda la de antes de la prueba
+    if (lista) recordar('lava-medida',JSON.stringify({ k: huella(), c: +(antes ? Math.min(1,calidad/.7) : calidad).toFixed(3), f: fijo, l: muyLento }));
+  });
   for (const e of ['wheel','touchmove','keydown']) addEventListener(e,ev => { if (raiz.classList.contains('intro') && ev.key !== 'Tab') saltar(); },{passive:true});
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); else if (!pausado) andar(); });
   let espera; addEventListener('resize',() => { clearTimeout(espera); espera = setTimeout(() => { if (!lista) return; medir(); if (!corre) dibujar(reloj); },120); });
   let debe = 0; addEventListener('scroll',() => { zonas(); if (corre || !lista || debe) return; debe = requestAnimationFrame(() => { debe = 0; if (!corre) dibujar(reloj); }); },{passive:true});
   lienzo.addEventListener('webglcontextlost',e => { e.preventDefault(); parar(); revelar(); abortar(); });
 
-  preparar().then(() => {
+  try {
+    armar();
     let visto = false, iba = 0, enPausa = false;
     try { visto = sessionStorage.getItem('intro') === '1'; iba = +sessionStorage.getItem('lava-reloj') || 0; enPausa = sessionStorage.getItem('lava-pausa') === '1'; } catch {}
-    raiz.classList.add('lava-lista');          // muestra el botón de pausa: ya hay fondo que pausar
-    window.__lava = { ver: t => { parar(); reloj = t; if (t > TIEMPOS.contenido) revelar(); dibujar(t); }, iniciar, estado: () => ({ calidad, fijo, muyLento, reloj, pausado, corre }) };   // para pruebas y capturas
-    if (!muyLento && raiz.classList.contains('intro') && !(visto && !/[?&]intro=1/.test(location.search))) {
-      recordar('intro','1'); entrando = true; pintarBoton(); dibujar(0); andar();   // la entrada solo se da por vista donde de verdad se reproduce
-    } else {                                  // otra página, ya la vio en esta visita, pidió menos movimiento o el equipo no alcanza
+    const conEntrada = raiz.classList.contains('intro') && !(visto && !/[?&]intro=1/.test(location.search));
+    // para pruebas y capturas
+    window.__lava = { ver: t => { parar(); reloj = t; if (t > TIEMPOS.contenido) revelar(); dibujar(t); if (t < TIEMPOS.fin) texturas().then(() => { if (reloj === t) dibujar(t); }); },
+      iniciar, estado: () => ({ calidad, fijo, muyLento, reloj, pausado, corre }) };
+    const sinEntrada = () => {                // otra página, ya la vio en esta visita, pidió menos movimiento o el equipo no alcanza
       raiz.classList.remove('intro'); revelado = true; reloj = iba > TIEMPOS.fin ? iba : 12;
       pausado = enPausa || quieto.matches || muyLento; pintarBoton(); dibujar(reloj); if (!pausado) andar();
+    };
+    const listo = () => { lista = true; raiz.classList.add('lava-lista'); };   // .lava-lista muestra el botón de pausa: ya hay fondo que pausar
+    if (conEntrada) {
+      texturas().then(() => {
+        afinar(true); medir(); listo();
+        if (muyLento) return sinEntrada();
+        recordar('intro','1'); entrando = true; pintarBoton(); dibujar(0); andar();   // la entrada solo se da por vista donde de verdad se reproduce
+      }).catch(e => { console.error('Fondo de lava:',e); abortar(); });
+    } else {
+      afinar(false); medir(); listo(); sinEntrada();
+      // La medida hecha mientras la página carga sale más lenta de lo real. Con la página ya quieta se mide otra vez
+      // y se toma la mejor de las dos. Ocurre una sola vez por visita: las demás páginas usan la medida guardada.
+      if (repasar) setTimeout(() => {
+        if (fijo || document.hidden) return;
+        const lento = muyLento; afinar(false,true); medir();
+        if (lento && !muyLento && !enPausa && !quieto.matches) { pausado = false; pintarBoton(); andar(); }
+        if (!corre) dibujar(reloj);
+      },1500);
     }
-    document.fonts?.ready.then(() => { medir(); if (!corre) dibujar(reloj); });
-  }).catch(e => { console.error('Fondo de lava:',e); abortar(); });
+    document.fonts?.ready.then(() => { if (!lista) return; medir(); if (!corre) dibujar(reloj); });
+  } catch (e) { console.error('Fondo de lava:',e); abortar(); }
 })();
