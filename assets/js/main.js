@@ -136,6 +136,17 @@
       if (el.required && !el.checked) { setError(el, el.getAttribute('data-msg') || 'Este campo es obligatorio.'); return false; }
       return true;
     }
+    if (el.type === 'file') {
+      // Hoja de vida: se revisa el peso y el tipo antes de enviar, para no perder el intento en el celular
+      var file = el.files && el.files[0];
+      if (el.required && !file) { setError(el, 'Adjunta tu hoja de vida.'); return false; }
+      if (file) {
+        var max = parseFloat(el.getAttribute('data-max-mb')) || 5;
+        if (file.size > max * 1048576) { setError(el, 'El archivo pesa más de ' + max + ' MB. Prueba con uno más liviano.'); return false; }
+        if (!/\.(pdf|docx?)$/i.test(file.name) && !/^image\//.test(file.type)) { setError(el, 'Adjunta un PDF, un Word o una foto.'); return false; }
+      }
+      return true;
+    }
     var v = (el.value || '').trim();
     if (el.required && !v) { setError(el, 'Este campo es obligatorio.'); return false; }
     if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
@@ -172,6 +183,7 @@
     var data = {};
     new FormData(form).forEach(function (val, key) {
       if (key === 'empresa_web') return; // honeypot
+      if (typeof File !== 'undefined' && val instanceof File) { if (val.name) data[key] = val.name + ' (' + val.size + ' bytes)'; return; }
       data[key] = val;
     });
     data._pagina = location.pathname.split('/').pop() || 'index.html';
@@ -184,6 +196,16 @@
     if (!url) {
       console.info('[FCF] Modo demo: formulario validado, no enviado (falta data-webhook).', serialize(form));
       return new Promise(function (res) { setTimeout(res, 500); });
+    }
+    // Con archivo adjunto (hoja de vida) se envía como multipart/form-data: en JSON el archivo se perdería
+    var files = form.querySelectorAll('input[type="file"]');
+    if (files.length) {
+      var fd = new FormData(form);
+      fd.delete('empresa_web');
+      files.forEach(function (f) { if (!f.files || !f.files.length) fd.delete(f.name); });
+      fd.append('_pagina', location.pathname.split('/').pop() || 'index.html');
+      fd.append('_fecha', new Date().toISOString());
+      return fetch(url, { method: 'POST', body: fd }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); });
     }
     return fetch(url, {
       method: 'POST',
@@ -201,7 +223,7 @@
     fields.forEach(function (el) {
       el.addEventListener('blur', function () { if (el.type !== 'checkbox') validateField(el); });
       el.addEventListener('input', function () { if (fieldOf(el) && fieldOf(el).classList.contains('has-error')) validateField(el); });
-      el.addEventListener('change', function () { if (fieldOf(el) && fieldOf(el).classList.contains('has-error')) validateField(el); });
+      el.addEventListener('change', function () { if (el.type === 'file' || (fieldOf(el) && fieldOf(el).classList.contains('has-error'))) validateField(el); });
     });
 
     form.addEventListener('submit', function (e) {
@@ -281,8 +303,7 @@
   var MSG_HINTS = {
     ayudar: 'Cuéntanos cómo te gustaría ayudar.',
     familiar: 'Cuéntanos para quién buscas apoyo y cuál es su situación. Tratamos lo que nos cuentes con reserva.',
-    entidad: 'Cuéntanos qué necesita tu entidad.',
-    empleo: 'Cuéntanos tu perfil y tu experiencia. Te diremos cómo enviarnos tu hoja de vida.'
+    entidad: 'Cuéntanos qué necesita tu entidad.'
   };
 
   function updateMotivo() {
@@ -299,6 +320,8 @@
   }
   motivos.forEach(function (m) { m.addEventListener('change', updateMotivo); });
   var q = new URLSearchParams(location.search).get('motivo');
+  // v1.8: trabajar con la fundación tiene su propia página; los enlaces viejos llegan allá
+  if (q === 'empleo' && motivos.length) { location.replace('trabaja-con-nosotros.html'); return; }
   if (q) {
     var pre = document.querySelector('input[name="motivo"][value="' + q + '"]');
     if (pre) pre.checked = true;
@@ -380,4 +403,21 @@
     var a = e.target.closest('[aria-disabled="true"]');
     if (a) e.preventDefault();
   });
+
+  /* ---- Trabaja con nosotros: botón fijo en celular ----
+     Se muestra solo cuando el formulario no está a la vista y todavía no se ha enviado.
+     Así nunca tapa el botón "Enviar" ni el campo que se está llenando. */
+  var jobBar = document.querySelector('[data-job-bar]');
+  var jobCard = document.getElementById('postular');
+  if (jobBar && jobCard && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('has-job-bar');
+    new IntersectionObserver(function (entries) {
+      jobBar.classList.toggle('is-visible', !entries[0].isIntersecting && !jobCard.classList.contains('is-sent'));
+    }).observe(jobCard);
+    jobBar.querySelector('a').addEventListener('click', function () {
+      // Tras el salto al formulario, el foco queda en el primer campo
+      var first = jobCard.querySelector('input:not([type="hidden"]):not([tabindex="-1"])');
+      if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 450);
+    });
+  }
 })();

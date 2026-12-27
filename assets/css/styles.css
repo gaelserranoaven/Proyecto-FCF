@@ -1132,3 +1132,47 @@ a[href^="tel:"]:not(.btn) { white-space: nowrap; }
   .site-footer { box-shadow: none; }
   .section { padding-top: 56px; }
 }
+
+/* ---------- v1.8: Trabaja con nosotros ---------- */
+/* Campo de archivo: el botón del navegador toma la forma de las píldoras del sitio */
+.input--file { padding: 7px 10px; font-size: 1rem; cursor: pointer; }
+.input--file::file-selector-button {
+  font: inherit; font-weight: 600;
+  min-height: 36px; margin-right: 12px; padding: 0 16px;
+  border-radius: var(--radius-pill); border: 1.5px solid var(--brand-brown);
+  background: var(--surface); color: var(--brand-brown); cursor: pointer;
+}
+.consent--extra { margin-top: 14px; }
+.info-card .actions { margin-top: 10px; }
+
+/* Botón fijo en celular: lleva al formulario cuando no está a la vista (main.js pone .is-visible) */
+.job-bar { display: none; }
+@media (max-width: 700px) {
+  .job-bar {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--canvas); box-shadow: 0 -8px 24px rgba(43, 31, 14, .10);
+    visibility: hidden; opacity: 0; transform: translateY(12px);
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 200ms;
+  }
+  .job-bar.is-visible { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .job-bar .btn { width: 100%; }
+  /* Que el botón fijo no tape el final de la página ni el campo con foco */
+  .has-job-bar { scroll-padding-bottom: 96px; }
+  .has-job-bar .site-footer { margin-bottom: 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-bar { transition: none; transform: none; }
+}
+@media print {
+  .job-bar { display: none !important; }
+}
+
+/* Menú (v1.8): hay un enlace más ("Contacto") y el botón oscuro es más largo.
+   Entre 1081 y 1280 px los espacios se aprietan para que ningún rótulo se parta en dos renglones. */
+@media (min-width: 1081px) {
+  .nav__link, .nav__cta { white-space: nowrap; }
+  .nav { column-gap: clamp(14px, calc(14px + (100vw - 1081px) * 0.05), 24px); }
+  .nav__links { column-gap: clamp(14px, calc(14px + (100vw - 1081px) * 0.11), 36px); }
+  .nav__cta { padding: 0 clamp(16px, calc(16px + (100vw - 1081px) * 0.03), 22px); }
+}
