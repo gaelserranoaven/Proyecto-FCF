@@ -52,7 +52,7 @@ Para publicarlo en GitHub Pages: Settings → Pages → rama `main`, carpeta `/ 
 - **Trabaja con nosotros:** formulario de un solo paso (nombre y celular; correo, área y hoja de vida opcionales). La hoja de vida puede ser PDF, Word o foto, hasta 5 MB. Como lleva un archivo, se envía como `multipart/form-data`, no como JSON. En celular aparece un botón fijo abajo cuando el formulario no está a la vista. Igual que los demás, **no envía nada** hasta pegar el webhook en `data-webhook`.
 - **Donaciones:** todavía no hay pasarela de pagos. El botón "Quiero aportar" explica cómo hacerlo por transferencia y lleva a los datos de la cuenta.
 - **Fotos:** todas son marcadores. Solo se publican fotos de personas con autorización firmada (Ley 1581 de 2012).
-- **Datos pendientes:** hay 67 (25 fotos y 42 datos). Se encuentran buscando `class="pendiente"` en los `.html`.
+- **Datos pendientes:** hay 69 (25 fotos y 44 datos). Se encuentran buscando `class="pendiente"` en los `.html`.
 
 ## Antes de publicar de verdad
 1. Quitar `<meta name="robots" content="noindex, nofollow">` de cada página y cambiar `robots.txt`.
@@ -66,8 +66,8 @@ Contraste mínimo de 4,5:1 en todo el texto, áreas táctiles de 44 px, foco vis
 ## Versiones
 | Versión | Fecha | Qué cambió |
 |---|---|---|
-| 1.8 | 26 dic 2026 | Página "Trabaja con nosotros" con formulario para enviar la hoja de vida; el botón oscuro del menú lleva allá y "Contacto" queda como enlace |
 | 1.9 | 26 dic 2026 | Al pasar de una página a otra el fondo ya no desaparece un instante: se dibuja antes del primer cuadro y la medida del equipo se hace una sola vez por visita |
+| 1.8 | 26 dic 2026 | Página "Trabaja con nosotros" con formulario para enviar la hoja de vida; el botón oscuro del menú lleva allá y "Contacto" queda como enlace |
 | 1.7 | 26 dic 2026 | Fondo de lámpara de lava en todas las páginas y animación más fluida |
 | 1.6 | 26 dic 2026 | Entrada líquida y fondo de lámpara de lava en la portada |
 | 1.5 | 25 nov 2026 | Revisión completa: la página de personas mayores le habla a la comunidad y a las familias; accesos según quién visita; página Quiénes somos; botón Donar en el menú; donaciones y contacto rehechos; fuente alojada en el sitio; página 404 |
