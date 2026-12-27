@@ -379,8 +379,9 @@
   // Al pasar a otra página la lámpara sigue donde iba
   addEventListener('pagehide',() => {
     if (reloj > TIEMPOS.fin) recordar('lava-reloj',reloj.toFixed(2));
-    // si se va a mitad de una prueba de ritmo (resolución bajada sin confirmar), se guarda la de antes de la prueba
-    if (lista) recordar('lava-medida',JSON.stringify({ k: huella(), c: +(antes ? Math.min(1,calidad/.7) : calidad).toFixed(3), f: fijo, l: muyLento }));
+    // La medida solo se guarda cuando ya se repasó con la página quieta: una tomada durante la carga sale baja y se quedaría toda la visita.
+    // Si se va a mitad de una prueba de ritmo (resolución bajada sin confirmar), se guarda la de antes de la prueba.
+    if (lista && !repasar) recordar('lava-medida',JSON.stringify({ k: huella(), c: +(antes ? Math.min(1,calidad/.7) : calidad).toFixed(3), f: fijo, l: muyLento }));
   });
   for (const e of ['wheel','touchmove','keydown']) addEventListener(e,ev => { if (raiz.classList.contains('intro') && ev.key !== 'Tab') saltar(); },{passive:true});
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); else if (!pausado) andar(); });
@@ -412,7 +413,8 @@
       // La medida hecha mientras la página carga sale más lenta de lo real. Con la página ya quieta se mide otra vez
       // y se toma la mejor de las dos. Ocurre una sola vez por visita: las demás páginas usan la medida guardada.
       if (repasar) setTimeout(() => {
-        if (fijo || document.hidden) return;
+        if (document.hidden) return;             // sin repaso no se guarda nada: la página siguiente mide de nuevo
+        repasar = false; if (fijo) return;
         const lento = muyLento; afinar(false,true); medir();
         if (lento && !muyLento && !enPausa && !quieto.matches) { pausado = false; pintarBoton(); andar(); }
         if (!corre) dibujar(reloj);
