@@ -83,8 +83,8 @@
   </div>
 
   <ol class="three-steps" style="list-style:none;padding:0">
-    <li class="s" data-reveal><span class="n" aria-hidden="true">1</span><strong>Escribes tus datos</strong><p>Tu documento, su fecha de expedición y tu correo.</p></li>
-    <li class="s" data-reveal><span class="n" aria-hidden="true">2</span><strong>Confirmas el código</strong><p>Te enviamos 6 números al correo que escribiste.</p></li>
+    <li class="s" data-reveal><span class="n" aria-hidden="true">1</span><strong>Escribes tus datos</strong><p>Tu documento, su fecha de expedición y el correo que tiene la fundación.</p></li>
+    <li class="s" data-reveal><span class="n" aria-hidden="true">2</span><strong>Confirmas el código</strong><p>Te enviamos 6 números al correo que tienes registrado.</p></li>
     <li class="s" data-reveal><span class="n" aria-hidden="true">3</span><strong>Recibes tu certificado</strong><p>Te llega en PDF y también lo puedes abrir aquí.</p></li>
   </ol>
 
@@ -123,7 +123,7 @@
 
         <div class="field"><label for="correo">Correo</label>
           <input class="input" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" aria-describedby="ayuda-correo err-correo" required>
-          <p class="cert-ayuda" id="ayuda-correo">Aquí te llegan el código y el certificado.</p>
+          <p class="cert-ayuda" id="ayuda-correo">Escribe el correo que le diste a la fundación. Ahí te llegan el código y el certificado.</p>
           <p class="error" id="err-correo" role="alert"></p></div>
 
         <div class="hp" aria-hidden="true"><label>No llenar este campo <input type="text" name="empresa_web" tabindex="-1" autocomplete="off"></label></div>
@@ -153,6 +153,19 @@
         </div>
         <p class="form-status" role="status" aria-live="polite"></p>
         <p class="cert-texto">¿No te llega? Revisa el correo no deseado y que tus datos estén bien escritos.</p>
+        <button class="cert-enlace" type="button" data-pista-pedir>No recuerdo qué correo di</button>
+        <!-- Pista del correo registrado: certificados.js copia aquí la plantilla y pone la pista que llega del flujo -->
+        <div class="cert-pista" data-pista aria-live="polite"></div>
+        <template data-pista-plantilla>
+          <div class="cert-pista__caja" tabindex="-1">
+            <p class="cert-texto">El correo que tiene la fundación es parecido a este:</p>
+            <p class="cert-pista__correo"><span data-pista-vista></span><span class="sr-only" data-pista-leida></span></p>
+            <div class="form-actions">
+              <button class="btn btn-outline" type="button" data-pista-otro>Escribir otro correo</button>
+              <a class="cert-enlace" href="mailto:contacto@fundacionconstruyendofuturo.org?subject=Actualizar%20mi%20correo%20para%20certificados">Ya no uso ese correo</a>
+            </div>
+          </div>
+        </template>
         <button class="cert-enlace" type="button" data-volver>Corregir mis datos</button>
       </form>
 
@@ -172,7 +185,7 @@
     <div class="aside-cards">
       <div class="info-card info-card--sky" data-reveal>
         <h3>¿No te llega el código?</h3>
-        <p>Por seguridad, la página no dice si un dato está mal. Revisa el número de documento, la fecha de expedición y el correo no deseado.</p>
+        <p>Por seguridad, la página no dice si un dato está mal. Revisa el número de documento, la fecha de expedición, que sea tu correo registrado y el correo no deseado.</p>
       </div>
       <div class="info-card" data-reveal>
                 <h3>¿Dudas?</h3>

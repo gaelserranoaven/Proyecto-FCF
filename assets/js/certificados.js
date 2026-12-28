@@ -25,6 +25,9 @@
   var inputCodigo = card.querySelector('#codigo');
   var btnConfirmar = formCodigo.querySelector('[type="submit"]');
   var btnReenviar = card.querySelector('[data-reenviar]');
+  var btnPista = card.querySelector('[data-pista-pedir]');
+  var cajaPista = card.querySelector('[data-pista]');
+  var plantillaPista = card.querySelector('[data-pista-plantilla]');
   var estadoDatos = formDatos.querySelector('.form-status');
   var estadoCodigo = formCodigo.querySelector('.form-status');
 
@@ -125,6 +128,7 @@
     return enviar('fcf-cert2-solicitar', solicitud, 30).then(function (r) {
       if (!r || r.ok !== true) { var e = new Error('Respuesta inesperada'); e.servidor = true; throw e; }
       envios.push(Date.now());
+      limpiarPista();
       intentos = 0;
       inputCodigo.value = '';
       marcar(inputCodigo, '');
@@ -190,6 +194,7 @@
       avisar(estadoCodigo, 'Ya pediste 3 códigos. Espera una hora para pedir otro.', true);
       return;
     }
+    limpiarPista();
     avisar(estadoCodigo, 'Enviando otro código…');
     ocupado = true;
     btnReenviar.disabled = true;
@@ -202,10 +207,90 @@
     }).finally(function () { ocupado = false; });
   });
 
-  card.querySelector('[data-volver]').addEventListener('click', function () {
-    if (ocupado) return;
+  function volverADatos() {
+    limpiarPista();
     avisar(estadoDatos, '');
     mostrar('datos');
+  }
+
+  card.querySelector('[data-volver]').addEventListener('click', function () {
+    if (ocupado) return;
+    volverADatos();
+  });
+
+  /* ---------- Paso 2: pista del correo registrado ---------- */
+  // La pista llega lista del flujo (por ejemplo aur•••••@gmail.com). Aquí no se recorta ni se calcula:
+  // solo se muestra, y se escribe siempre con textContent.
+  function limpiarPista() {
+    cajaPista.textContent = '';
+    btnPista.hidden = false;
+  }
+
+  function avisarPista(mensaje, esError) {
+    var p = document.createElement('p');
+    p.className = esError ? 'form-status cert-texto is-error' : 'cert-texto';
+    p.textContent = mensaje;
+    cajaPista.textContent = '';
+    cajaPista.appendChild(p);
+  }
+
+  function deletrear(texto) {
+    var nombres = { '.': 'punto', '-': 'guion', '_': 'guion bajo', '+': 'más' };
+    return texto.split('').map(function (c) { return nombres[c] || c; }).join(' ');
+  }
+
+  // Los puntos de la pista se leen mal en voz alta. Devuelve la misma pista dicha con palabras,
+  // o '' si no tiene la forma esperada (entonces se deja que el lector lea la pista tal cual).
+  function pistaEnPalabras(pista) {
+    var m = /^([^\s@•*]*)[•*]+([^\s@•*]*)@([^\s@•*]+\.[^\s@•*]+)$/.exec(pista);
+    if (!m) return '';
+    var texto = m[1] ? 'empieza por ' + deletrear(m[1]) : 'empieza con letras ocultas';
+    if (m[2]) texto += ', sigue con letras ocultas y luego ' + deletrear(m[2]);
+    return texto + ' y termina en arroba ' + m[3].split('.').join(' punto ');
+  }
+
+  function mostrarPista(pista) {
+    var caja = plantillaPista.content.firstElementChild.cloneNode(true);
+    var vista = caja.querySelector('[data-pista-vista]');
+    var leida = caja.querySelector('[data-pista-leida]');
+    var arroba = pista.lastIndexOf('@');
+    if (arroba > 0) { // en pantallas angostas el correo solo se parte antes de la arroba
+      vista.appendChild(document.createTextNode(pista.slice(0, arroba)));
+      vista.appendChild(document.createElement('wbr'));
+      vista.appendChild(document.createTextNode(pista.slice(arroba)));
+    } else {
+      vista.textContent = pista;
+    }
+    var palabras = pistaEnPalabras(pista);
+    if (palabras) { vista.setAttribute('aria-hidden', 'true'); leida.textContent = palabras; }
+    caja.querySelector('[data-pista-otro]').addEventListener('click', function () {
+      if (ocupado) return;
+      volverADatos();
+      inputCorreo.focus();
+      inputCorreo.select();
+    });
+    cajaPista.textContent = '';
+    cajaPista.appendChild(caja);
+    btnPista.hidden = true; // con la pista a la vista no se vuelve a consultar
+    caja.focus();
+  }
+
+  btnPista.addEventListener('click', function () {
+    if (ocupado || !solicitud) return;
+    cajaPista.textContent = '';
+    var listo = trabajando(btnPista, 'Buscando…');
+    enviar('fcf-cert2-pista', { documento: solicitud.documento, fecha_verificacion: solicitud.fecha_verificacion }, 30).then(function (r) {
+      if (!r || r.ok !== true) { var e = new Error('Respuesta inesperada'); e.servidor = true; throw e; }
+      var pista = typeof r.pista === 'string' ? r.pista.trim() : '';
+      if (pista && pista.length <= 120) { mostrarPista(pista); return; }
+      avisarPista('No podemos mostrarte una pista. Revisa tu documento, la fecha de expedición y el correo no deseado. Si sigue igual, escríbenos a ' + CORREO_AYUDA + '.');
+    }).catch(function () {
+      avisarPista('No pudimos consultar la pista. Revisa tu conexión e inténtalo de nuevo.', true);
+    }).finally(function () {
+      listo();
+      // el botón estuvo desactivado: si el foco se quedó sin dueño, vuelve a él
+      if (!btnPista.hidden && (document.activeElement === document.body || !document.activeElement)) btnPista.focus();
+    });
   });
 
   formCodigo.addEventListener('submit', function (e) {
@@ -254,6 +339,7 @@
         ? 'No pudimos enviarlo a tu correo. Ábrelo aquí y guárdalo en tu equipo.'
         : 'No pudimos enviarlo a tu correo. Escríbenos a ' + CORREO_AYUDA + '.');
     clearInterval(reloj);
+    limpiarPista();
     solicitud = null;
     inputCodigo.value = '';
     mostrar('listo');
@@ -263,6 +349,7 @@
     formDatos.reset();
     tipoDoc.dispatchEvent(new Event('change')); // main.js ajusta el teclado
     reglas.forEach(function (r) { marcar(r[0], ''); });
+    limpiarPista();
     avisar(estadoDatos, '');
     mostrar('datos');
   });
