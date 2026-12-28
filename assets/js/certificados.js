@@ -11,7 +11,7 @@
   var API = card.getAttribute('data-api');
   var CORREO_AYUDA = 'contacto@fundacionconstruyendofuturo.org';
   var MAX_INTENTOS = 5;   // igual que en el flujo
-  var MAX_CODIGOS = 3;    // por hora, igual que en el flujo
+  var MAX_CODIGOS = 3;    // por hora y por correo; el flujo mantiene sus propios límites
   var ESPERA_REENVIO = 60; // segundos antes de poder pedir otro código
 
   var pasos = card.querySelectorAll('[data-paso]');
@@ -33,7 +33,7 @@
 
   var solicitud = null;  // datos de la solicitud en curso; vive solo en memoria
   var intentos = 0;
-  var envios = [];       // hora de cada código pedido en esta visita
+  var envios = Object.create(null); // por correo: hora de cada código pedido en esta visita; solo en memoria
   var reloj = null;
   var ocupado = false;
 
@@ -118,16 +118,17 @@
     });
   });
 
-  function puedePedirCodigo() {
+  // El límite se cuenta por correo: uno nuevo empieza de cero y uno ya usado sigue con su conteo.
+  function puedePedirCodigo(correo) {
     var haceUnaHora = Date.now() - 3600000;
-    envios = envios.filter(function (h) { return h > haceUnaHora; });
-    return envios.length < MAX_CODIGOS;
+    envios[correo] = (envios[correo] || []).filter(function (h) { return h > haceUnaHora; });
+    return envios[correo].length < MAX_CODIGOS;
   }
 
   function pedirCodigo() {
     return enviar('fcf-cert2-solicitar', solicitud, 30).then(function (r) {
       if (!r || r.ok !== true) { var e = new Error('Respuesta inesperada'); e.servidor = true; throw e; }
-      envios.push(Date.now());
+      (envios[solicitud.correo] = envios[solicitud.correo] || []).push(Date.now());
       limpiarPista();
       intentos = 0;
       inputCodigo.value = '';
@@ -154,7 +155,7 @@
     card.querySelector('[data-correo]').textContent = nueva.correo;
 
     if (formDatos.querySelector('[name="empresa_web"]').value) { mostrar('codigo'); return; } // robot: no se envía
-    if (!puedePedirCodigo()) {
+    if (!puedePedirCodigo(nueva.correo)) {
       avisar(estadoDatos, 'Ya pediste 3 códigos. Espera una hora para pedir otro.', true);
       return;
     }
@@ -190,7 +191,7 @@
 
   btnReenviar.addEventListener('click', function () {
     if (ocupado || !solicitud) return;
-    if (!puedePedirCodigo()) {
+    if (!puedePedirCodigo(solicitud.correo)) {
       avisar(estadoCodigo, 'Ya pediste 3 códigos. Espera una hora para pedir otro.', true);
       return;
     }
