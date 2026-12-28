@@ -11,6 +11,7 @@
   var API = card.getAttribute('data-api');
   var CORREO_AYUDA = 'contacto@fundacionconstruyendofuturo.org';
   var MAX_INTENTOS = 5;   // igual que en el flujo
+  var AVISO_SOLICITUDES = 5; // desde esta solicitud con el mismo documento se avisa; no bloquea nada
   var MAX_CODIGOS = 3;    // por hora y por correo; el flujo mantiene sus propios límites
   var ESPERA_REENVIO = 60; // segundos antes de poder pedir otro código
 
@@ -28,12 +29,14 @@
   var btnPista = card.querySelector('[data-pista-pedir]');
   var cajaPista = card.querySelector('[data-pista]');
   var plantillaPista = card.querySelector('[data-pista-plantilla]');
+  var avisoIntentos = card.querySelector('[data-aviso-intentos]');
   var estadoDatos = formDatos.querySelector('.form-status');
   var estadoCodigo = formCodigo.querySelector('.form-status');
 
   var solicitud = null;  // datos de la solicitud en curso; vive solo en memoria
   var intentos = 0;
   var envios = Object.create(null); // por correo: hora de cada código pedido en esta visita; solo en memoria
+  var solicitudesPorDocumento = Object.create(null); // solicitudes enviadas en esta visita, sin importar el correo; solo en memoria
   var reloj = null;
   var ocupado = false;
 
@@ -129,6 +132,7 @@
     return enviar('fcf-cert2-solicitar', solicitud, 30).then(function (r) {
       if (!r || r.ok !== true) { var e = new Error('Respuesta inesperada'); e.servidor = true; throw e; }
       (envios[solicitud.correo] = envios[solicitud.correo] || []).push(Date.now());
+      solicitudesPorDocumento[solicitud.documento] = (solicitudesPorDocumento[solicitud.documento] || 0) + 1;
       limpiarPista();
       intentos = 0;
       inputCodigo.value = '';
@@ -136,6 +140,14 @@
       btnConfirmar.disabled = false;
       iniciarEspera();
     });
+  }
+
+  // El aviso es igual para todos: no dice cuántos intentos quedan ni si la persona está bloqueada.
+  function pintarAvisoIntentos() {
+    var muchas = !!solicitud && solicitudesPorDocumento[solicitud.documento] >= AVISO_SOLICITUDES;
+    avisoIntentos.textContent = muchas
+      ? 'Ya hiciste varios intentos. Si no te llegó ningún código, es posible que debas esperar 24 horas para intentarlo de nuevo. Si necesitas ayuda, escríbenos a ' + CORREO_AYUDA + '.'
+      : '';
   }
 
   formDatos.addEventListener('submit', function (e) {
@@ -165,6 +177,7 @@
     pedirCodigo().then(function () {
       avisar(estadoCodigo, '');
       mostrar('codigo');
+      pintarAvisoIntentos();
     }).catch(function () {
       avisar(estadoDatos, 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo. Si sigue igual, escríbenos a ' + CORREO_AYUDA + '.', true);
     }).finally(listo);
@@ -201,6 +214,7 @@
     btnReenviar.disabled = true;
     pedirCodigo().then(function () {
       avisar(estadoCodigo, 'Listo. Usa el código más reciente: el anterior ya no sirve.');
+      pintarAvisoIntentos();
       inputCodigo.focus();
     }).catch(function () {
       btnReenviar.disabled = false;
@@ -341,7 +355,9 @@
         : 'No pudimos enviarlo a tu correo. Escríbenos a ' + CORREO_AYUDA + '.');
     clearInterval(reloj);
     limpiarPista();
+    delete solicitudesPorDocumento[solicitud.documento]; // certificado generado: ese documento empieza de cero
     solicitud = null;
+    pintarAvisoIntentos();
     inputCodigo.value = '';
     mostrar('listo');
   }

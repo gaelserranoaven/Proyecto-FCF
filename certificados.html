@@ -136,6 +136,7 @@
           <p class="error" id="err-autoriza" role="alert"></p>
         </div>
 
+        <p class="cert-texto">Revisa bien tus datos. Tienes máximo 5 intentos con datos equivocados. Si los gastas, tendrás que esperar 24 horas.</p>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Enviarme el código</button></div>
         <p class="form-status" role="status" aria-live="polite"></p>
       </form>
@@ -151,7 +152,10 @@
           <button class="btn btn-primary" type="submit">Confirmar código</button>
           <button class="btn btn-outline" type="button" data-reenviar>Enviar otro código</button>
         </div>
+        <p class="cert-texto">Si algún dato o el correo está equivocado, pedir otro código también gasta un intento.</p>
         <p class="form-status" role="status" aria-live="polite"></p>
+        <!-- Aviso igual para todos desde la quinta solicitud con el mismo documento: lo escribe certificados.js -->
+        <p class="form-status cert-texto is-error" role="status" data-aviso-intentos></p>
         <p class="cert-texto">¿No te llega? Revisa el correo no deseado y que tus datos estén bien escritos.</p>
         <button class="cert-enlace" type="button" data-pista-pedir>No recuerdo qué correo di</button>
         <!-- Pista del correo registrado: certificados.js copia aquí la plantilla y pone la pista que llega del flujo -->
@@ -162,8 +166,8 @@
             <p class="cert-pista__correo"><span data-pista-vista></span><span class="sr-only" data-pista-leida></span></p>
             <div class="form-actions">
               <button class="btn btn-outline" type="button" data-pista-otro>Escribir otro correo</button>
-              <a class="cert-enlace" href="mailto:contacto@fundacionconstruyendofuturo.org?subject=Actualizar%20mi%20correo%20para%20certificados">Ya no uso ese correo</a>
             </div>
+            <p class="cert-texto">¿Ya no usas ese correo? Por seguridad no se puede cambiar aquí. Escríbenos a <a href="mailto:contacto@fundacionconstruyendofuturo.org?subject=Actualizar%20mi%20correo%20para%20certificados">contacto<wbr>@fundacionconstruyendofuturo.org</a> y la fundación lo actualiza después de confirmar que eres tú.</p>
           </div>
         </template>
         <button class="cert-enlace" type="button" data-volver>Corregir mis datos</button>
