@@ -345,7 +345,8 @@
   function terminar(r) {
     var enlace = card.querySelector('[data-enlace]');
     var url = String(r.url || '');
-    var seguro = url.indexOf(API + 'fcf-cert2-ver?c=') === 0; // solo se abre un enlace del propio flujo
+    var seguro = [API + 'fcf-cert2-ver?c=', 'https://verificar.auraproject.com.co/fcf?c=']
+  .some(function (base) { return url.indexOf(base) === 0; });; // solo se abre un enlace del propio flujo
     enlace.hidden = !seguro;
     if (seguro) enlace.href = url; else enlace.removeAttribute('href');
     card.querySelector('[data-entrega]').textContent = r.correo_enviado
